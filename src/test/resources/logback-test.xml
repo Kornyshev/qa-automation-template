@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Конфигурация логирования для тестов.
+
+    Минимальная и читаемая:
+      - один консольный аппендер с компактным паттерном;
+      - код самого фреймворка на уровне DEBUG (видим детали при отладке);
+      - root на INFO;
+      - шумные сторонние библиотеки приглушены до WARN/ERROR, чтобы
+        не засорять лог теста.
+-->
+<configuration>
+
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <!-- Код фреймворка: подробные сообщения при отладке -->
+    <logger name="io.github.template.automation" level="DEBUG"/>
+
+    <!-- Приглушение типично шумных сторонних библиотек -->
+    <logger name="com.codeborne.selenide" level="WARN"/>
+    <logger name="org.openqa.selenium" level="WARN"/>
+    <logger name="org.apache.http" level="WARN"/>
+    <logger name="org.apache.hc" level="WARN"/>
+    <logger name="io.netty" level="WARN"/>
+    <logger name="io.restassured" level="INFO"/>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+
+</configuration>

@@ -1,0 +1,282 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Координаты проекта. groupId фиксирован планом, меняется при переносе в корпоративный репозиторий. -->
+    <groupId>io.github.template.automation</groupId>
+    <artifactId>qa-automation-template</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+
+    <name>QA Automation Template</name>
+    <description>
+        Учебный шаблон фреймворка автоматизации тестирования на Java, построенный AI-first методом.
+    </description>
+
+    <properties>
+        <!-- Базовые свойства сборки -->
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+        <maven.compiler.source>21</maven.compiler.source>
+        <maven.compiler.target>21</maven.compiler.target>
+
+        <!-- Версии зависимостей. Вынесены наверх для удобства обновления. -->
+        <junit.version>5.11.4</junit.version>
+        <assertj.version>3.26.3</assertj.version>
+        <rest-assured.version>5.5.0</rest-assured.version>
+        <jackson.version>2.18.2</jackson.version>
+        <selenide.version>7.6.1</selenide.version>
+        <commons-dbutils.version>1.8.1</commons-dbutils.version>
+        <hikaricp.version>6.2.1</hikaricp.version>
+        <h2.version>2.3.232</h2.version>
+        <owner.version>1.0.12</owner.version>
+        <slf4j.version>2.0.16</slf4j.version>
+        <logback.version>1.5.15</logback.version>
+        <datafaker.version>2.4.2</datafaker.version>
+        <allure.version>2.29.1</allure.version>
+        <lombok.version>1.18.36</lombok.version>
+        <aspectj.version>1.9.22.1</aspectj.version>
+
+        <!-- Версии плагинов -->
+        <maven-compiler-plugin.version>3.13.0</maven-compiler-plugin.version>
+        <maven-surefire-plugin.version>3.5.2</maven-surefire-plugin.version>
+        <allure-maven.version>2.12.0</allure-maven.version>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <!-- BOM Allure, чтобы зафиксировать версии allure-* одним источником. -->
+            <dependency>
+                <groupId>io.qameta.allure</groupId>
+                <artifactId>allure-bom</artifactId>
+                <version>${allure.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <dependencies>
+
+        <!-- =========================================================== -->
+        <!-- Ядро тестирования: JUnit 5 + AssertJ                        -->
+        <!-- =========================================================== -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>${junit.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.platform</groupId>
+            <artifactId>junit-platform-launcher</artifactId>
+            <version>1.11.4</version>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <version>${assertj.version}</version>
+        </dependency>
+
+        <!-- =========================================================== -->
+        <!-- API-тесты: RestAssured + Jackson + JSON Schema Validator    -->
+        <!-- =========================================================== -->
+        <dependency>
+            <groupId>io.rest-assured</groupId>
+            <artifactId>rest-assured</artifactId>
+            <version>${rest-assured.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.rest-assured</groupId>
+            <artifactId>json-schema-validator</artifactId>
+            <version>${rest-assured.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>${jackson.version}</version>
+        </dependency>
+
+        <!-- =========================================================== -->
+        <!-- UI-тесты: Selenide (Selenium Manager идёт внутри)           -->
+        <!-- =========================================================== -->
+        <dependency>
+            <groupId>com.codeborne</groupId>
+            <artifactId>selenide</artifactId>
+            <version>${selenide.version}</version>
+        </dependency>
+
+        <!-- =========================================================== -->
+        <!-- База данных: DbUtils + HikariCP + H2 (in-memory)            -->
+        <!-- =========================================================== -->
+        <dependency>
+            <groupId>commons-dbutils</groupId>
+            <artifactId>commons-dbutils</artifactId>
+            <version>${commons-dbutils.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.zaxxer</groupId>
+            <artifactId>HikariCP</artifactId>
+            <version>${hikaricp.version}</version>
+        </dependency>
+        <!-- TODO [ПЕРЕНОС-НА-РЕАЛЬНУЮ-БД]: H2 используется только для учебного DB-теста.
+             В реальном проекте заменить на JDBC-драйвер рабочей СУБД
+             (postgresql, mysql, oracle, mssql). -->
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <version>${h2.version}</version>
+            <!-- H2 нужен только в рантайме тестов — in-memory БД для DB-слоя -->
+        </dependency>
+
+        <!-- =========================================================== -->
+        <!-- Конфигурация: Owner (типизированный доступ к properties)    -->
+        <!-- =========================================================== -->
+        <dependency>
+            <groupId>org.aeonbits.owner</groupId>
+            <artifactId>owner</artifactId>
+            <version>${owner.version}</version>
+        </dependency>
+
+        <!-- =========================================================== -->
+        <!-- Логирование: SLF4J API + Logback реализация                 -->
+        <!-- =========================================================== -->
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+            <version>${slf4j.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>ch.qos.logback</groupId>
+            <artifactId>logback-classic</artifactId>
+            <version>${logback.version}</version>
+        </dependency>
+
+        <!-- =========================================================== -->
+        <!-- Тестовые данные: Datafaker                                  -->
+        <!-- =========================================================== -->
+        <dependency>
+            <groupId>net.datafaker</groupId>
+            <artifactId>datafaker</artifactId>
+            <version>${datafaker.version}</version>
+        </dependency>
+
+        <!-- =========================================================== -->
+        <!-- Отчётность: Allure (JUnit 5 + RestAssured + Selenide)       -->
+        <!-- Версии управляются через allure-bom в dependencyManagement. -->
+        <!-- =========================================================== -->
+        <dependency>
+            <groupId>io.qameta.allure</groupId>
+            <artifactId>allure-junit5</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.qameta.allure</groupId>
+            <artifactId>allure-rest-assured</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.qameta.allure</groupId>
+            <artifactId>allure-selenide</artifactId>
+        </dependency>
+
+        <!-- =========================================================== -->
+        <!-- Генерация кода: Lombok                                      -->
+        <!-- Scope provided — Lombok нужен только при компиляции.        -->
+        <!-- =========================================================== -->
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <version>${lombok.version}</version>
+            <scope>provided</scope>
+        </dependency>
+
+        <!-- =========================================================== -->
+        <!-- AspectJ Weaver — нужен как агент JVM для Allure-шагов.      -->
+        <!-- Подключается как зависимость, чтобы Maven скачал jar        -->
+        <!-- в локальный репозиторий; путь к нему используется в         -->
+        <!-- maven-surefire-plugin через argLine.                        -->
+        <!-- =========================================================== -->
+        <dependency>
+            <groupId>org.aspectj</groupId>
+            <artifactId>aspectjweaver</artifactId>
+            <version>${aspectj.version}</version>
+        </dependency>
+
+    </dependencies>
+
+    <build>
+        <plugins>
+
+            <!-- Компилятор: Java 21 + явный annotation processor path для Lombok.
+                 Явная декларация processor path требуется начиная с Java 17 — иначе
+                 компилятор выдаёт предупреждение о неявной обработке аннотаций. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>${maven-compiler-plugin.version}</version>
+                <configuration>
+                    <source>${maven.compiler.source}</source>
+                    <target>${maven.compiler.target}</target>
+                    <encoding>${project.build.sourceEncoding}</encoding>
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                            <version>${lombok.version}</version>
+                        </path>
+                    </annotationProcessorPaths>
+                </configuration>
+            </plugin>
+
+            <!-- Surefire: запуск тестов.
+                 AspectJ Weaver подключается как агент JVM — это требование Allure
+                 для корректной обработки аннотации @Step и автоматической
+                 генерации шагов отчёта. Путь к jar собирается из координат
+                 локального Maven-репозитория (settings.localRepository). -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>${maven-surefire-plugin.version}</version>
+                <configuration>
+                    <argLine>
+                        -javaagent:"${settings.localRepository}/org/aspectj/aspectjweaver/${aspectj.version}/aspectjweaver-${aspectj.version}.jar"
+                    </argLine>
+                    <systemPropertyVariables>
+                        <!-- Пробрасываем active env из командной строки; по умолчанию — dev. -->
+                        <env>${env}</env>
+                        <allure.results.directory>${project.build.directory}/allure-results</allure.results.directory>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+
+            <!-- Плагин генерации Allure-отчёта: команда `mvn allure:serve`. -->
+            <plugin>
+                <groupId>io.qameta.allure</groupId>
+                <artifactId>allure-maven</artifactId>
+                <version>${allure-maven.version}</version>
+                <configuration>
+                    <reportVersion>2.29.0</reportVersion>
+                    <resultsDirectory>${project.build.directory}/allure-results</resultsDirectory>
+                </configuration>
+            </plugin>
+
+        </plugins>
+    </build>
+
+    <!-- Значение по умолчанию для системного свойства env, используется Surefire. -->
+    <profiles>
+        <profile>
+            <id>default-env</id>
+            <activation>
+                <activeByDefault>true</activeByDefault>
+                <property>
+                    <name>!env</name>
+                </property>
+            </activation>
+            <properties>
+                <env>dev</env>
+            </properties>
+        </profile>
+    </profiles>
+
+</project>

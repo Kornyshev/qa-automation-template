@@ -1,0 +1,95 @@
+# =============================================================================
+# GitLab CI pipeline для qa-automation-template.
+#
+# Три стадии: сборка, тесты, отчёт. Такой разнос удобен, потому что на каждом
+# шаге собираются собственные артефакты и можно пересобирать только нужный
+# джоб при отладке.
+#
+# Образ: берём готовый официальный maven:3.9-eclipse-temurin-21 и ставим
+# chromium в before_script только для тестового джоба. Это проще для первой
+# версии шаблона, чем собирать кастомный образ из Dockerfile — но альтернатива
+# корректна: в реальном проекте имеет смысл опубликовать собственный образ
+# и использовать его, чтобы не ставить chromium на каждый прогон.
+# =============================================================================
+
+image: maven:3.9-eclipse-temurin-21
+
+# Кэш ~/.m2/repository между прогонами. Ключ завязан на pom.xml — при
+# изменении зависимостей кэш инвалидируется.
+cache:
+  key:
+    files:
+      - pom.xml
+  paths:
+    - .m2/repository/
+
+variables:
+  MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository -Dstyle.color=always"
+  MAVEN_CLI_OPTS: "-B -ntp --errors --fail-at-end"
+  # REQRES_API_KEY НЕ объявляется здесь. Ключ задаётся в Settings → CI/CD →
+  # Variables как Masked + Protected и прокидывается в окружение джобов
+  # автоматически. Если забыли задать — API-тест упадёт с ответом
+  # {"error":"Missing API key"} и сообщением "Missing API key". Это
+  # диагностика, а не загадка.
+
+stages:
+  - build
+  - test
+  - report
+
+# -----------------------------------------------------------------------------
+# build: быстрая проверка, что код компилируется. Если здесь упало — тесты
+# запускать бессмысленно.
+# -----------------------------------------------------------------------------
+build:
+  stage: build
+  script:
+    - mvn $MAVEN_CLI_OPTS clean compile test-compile
+
+# -----------------------------------------------------------------------------
+# test: прогон всех тестов (API + UI + DB). UI требует браузер, поэтому
+# chromium ставится в before_script. DB-тест работает на H2 in-memory.
+# -----------------------------------------------------------------------------
+test:
+  stage: test
+  before_script:
+    # chromium нужен только для UI-тестов. На слоях image и cache он не
+    # экономится — ставим каждый прогон. Для устойчивых CI-раннеров имеет
+    # смысл заменить официальный образ на собственный, в котором chromium
+    # уже встроен (см. Dockerfile в корне проекта).
+    - apt-get update && apt-get install -y --no-install-recommends chromium
+    - export CHROME_BIN=/usr/bin/chromium
+  script:
+    - mvn $MAVEN_CLI_OPTS test -Denv=ci
+  artifacts:
+    when: always
+    paths:
+      - target/allure-results/
+      - target/surefire-reports/
+    reports:
+      # Surefire пишет junit-xml по умолчанию — GitLab UI покажет сводку
+      # в разделе Tests на странице pipeline.
+      junit:
+        - target/surefire-reports/TEST-*.xml
+    expire_in: 1 week
+
+# -----------------------------------------------------------------------------
+# report: собирает статический Allure-HTML из allure-results. Отчёт доступен
+# для скачивания как artifact; при желании публиковать в GitLab Pages —
+# добавляется отдельный pages-джоб (в шаблоне сознательно не включено, чтобы
+# не привязываться к Pages-разрешениям проекта).
+# -----------------------------------------------------------------------------
+report:
+  stage: report
+  script:
+    - mvn $MAVEN_CLI_OPTS allure:report
+  artifacts:
+    when: always
+    paths:
+      - target/site/allure-maven-plugin/
+    expire_in: 1 month
+  # Отчёт нужен и когда тесты упали (именно тогда отчёт и смотрят). Поэтому
+  # не завязываемся на успех test-джоба — зависимость только на artifacts.
+  dependencies:
+    - test
+  when: always
